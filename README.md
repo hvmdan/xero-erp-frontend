@@ -17,6 +17,17 @@ The React and Vite single-page app for Xero ERP. It talks to the NestJS backend 
 - Caches server state with TanStack Query and validates forms with React Hook Form and Zod.
 - Delegates auth, refresh and permission handling to providers wired once at the app root.
 
+## Screenshots
+
+Captured from a local run against the seeded demo data (no real records shown). The images live in the backend repository alongside its README:
+
+- [Sign in](https://github.com/hvmdan/xero-erp-backend/blob/main/docs/screenshots/login.jpg)
+- [Dashboard](https://github.com/hvmdan/xero-erp-backend/blob/main/docs/screenshots/dashboard.jpg)
+- [Sales orders](https://github.com/hvmdan/xero-erp-backend/blob/main/docs/screenshots/sales-orders.jpg)
+- [Inventory and stock](https://github.com/hvmdan/xero-erp-backend/blob/main/docs/screenshots/inventory.jpg)
+- [Finance / journals](https://github.com/hvmdan/xero-erp-backend/blob/main/docs/screenshots/finance.jpg)
+- [Reports](https://github.com/hvmdan/xero-erp-backend/blob/main/docs/screenshots/reports.jpg)
+
 ## Stack
 
 React 18, TypeScript, Vite 6, Tailwind CSS 3, React Router 7, TanStack Query 5, React Hook Form 7, Zod 4, Recharts, Lucide React, Radix UI primitives, Framer Motion, Sonner and lottie-react.

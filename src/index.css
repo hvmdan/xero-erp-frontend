@@ -1,0 +1,332 @@
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* ---- Aurora Ops Console · Light ---- */
+    --background: 224 48% 97%;
+    --foreground: 228 40% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 228 40% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 228 40% 12%;
+    --primary: 249 84% 60%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 226 40% 95%;
+    --secondary-foreground: 228 40% 14%;
+    --muted: 226 36% 94%;
+    --muted-foreground: 226 18% 44%;
+    --accent: 249 90% 96%;
+    --accent-foreground: 249 70% 42%;
+    --destructive: 0 74% 53%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 226 32% 88%;
+    --input: 226 32% 88%;
+    --ring: 249 84% 60%;
+    --radius: 0.85rem;
+
+    /* Aurora spectrum */
+    --aurora-iris: 249 92% 68%;
+    --aurora-cyan: 187 92% 54%;
+    --aurora-emerald: 160 84% 45%;
+    --aurora-magenta: 300 84% 68%;
+
+    /* Console chrome (kept dark in both themes) */
+    --sidebar: 230 42% 11%;
+    --sidebar-foreground: 220 40% 96%;
+    --sidebar-muted: 222 20% 66%;
+    --sidebar-accent: 249 92% 72%;
+    --sidebar-border: 228 30% 20%;
+
+    --glass: 0 0% 100%;
+    --glass-alpha: 0.72;
+    --glass-border: 226 40% 90%;
+    --grid-line: 226 40% 86%;
+  }
+
+  .dark {
+    /* ---- Aurora Ops Console · Dark (primary) ---- */
+    --background: 229 46% 6%;
+    --foreground: 220 40% 97%;
+    --card: 228 38% 10%;
+    --card-foreground: 220 40% 97%;
+    --popover: 229 42% 9%;
+    --popover-foreground: 220 40% 97%;
+    --primary: 249 94% 73%;
+    --primary-foreground: 230 60% 8%;
+    --secondary: 228 30% 16%;
+    --secondary-foreground: 220 40% 97%;
+    --muted: 228 28% 15%;
+    --muted-foreground: 222 22% 67%;
+    --accent: 249 45% 20%;
+    --accent-foreground: 249 95% 88%;
+    --destructive: 0 70% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 228 28% 19%;
+    --input: 228 28% 21%;
+    --ring: 249 94% 74%;
+
+    --aurora-iris: 250 96% 74%;
+    --aurora-cyan: 187 94% 60%;
+    --aurora-emerald: 158 78% 52%;
+    --aurora-magenta: 302 88% 72%;
+
+    --sidebar: 230 48% 7%;
+    --sidebar-foreground: 220 40% 97%;
+    --sidebar-muted: 222 22% 62%;
+    --sidebar-accent: 250 96% 76%;
+    --sidebar-border: 228 30% 16%;
+
+    --glass: 228 44% 11%;
+    --glass-alpha: 0.55;
+    --glass-border: 226 40% 30%;
+    --grid-line: 226 60% 70%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: 'ss01', 'cv01', 'cv11';
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    @apply bg-primary/25 text-foreground;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+    background-clip: content-box;
+  }
+}
+
+@layer components {
+  /* Frosted console panel.
+     Deliberately no backdrop-filter: panels sit over a smooth gradient mesh,
+     so a blur is visually near-identical but costs a full re-blur every frame
+     while the ambient layers animate. Translucency + hairline keep the look. */
+  .glass {
+    background: hsl(var(--glass) / 0.85);
+    border: 1px solid hsl(var(--glass-border) / 0.6);
+  }
+
+  .glass-strong {
+    background: hsl(var(--glass) / 0.94);
+    border: 1px solid hsl(var(--glass-border) / 0.75);
+  }
+
+  /* Hairline that lights up on hover */
+  .glow-card {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .glow-card::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      135deg,
+      hsl(var(--aurora-iris) / 0.7),
+      hsl(var(--aurora-cyan) / 0.45) 45%,
+      transparent 70%
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 420ms ease;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .glow-card:hover::before {
+    opacity: 1;
+  }
+
+  /* Cursor-tracking spotlight (set --mx / --my via JS) */
+  .spotlight {
+    position: relative;
+  }
+  .spotlight::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      420px circle at var(--mx, 50%) var(--my, 0%),
+      hsl(var(--aurora-iris) / 0.16),
+      transparent 55%
+    );
+    opacity: 0;
+    transition: opacity 300ms ease;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .spotlight:hover::after {
+    opacity: 1;
+  }
+
+  .aurora-text {
+    background: linear-gradient(
+      100deg,
+      hsl(var(--aurora-iris)),
+      hsl(var(--aurora-cyan)) 45%,
+      hsl(var(--aurora-emerald)) 75%,
+      hsl(var(--aurora-iris))
+    );
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: aurora-pan 9s ease-in-out infinite;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card/70 px-3 py-1 text-xs font-medium text-muted-foreground;
+  }
+
+  .stat-numeral {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: hsl(var(--border));
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, hsl(var(--grid-line) / 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--grid-line) / 0.07) 1px, transparent 1px);
+    background-size: 46px 46px;
+  }
+
+  .bg-grid-fade {
+    -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%);
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%);
+  }
+
+  .bg-noise {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  }
+
+  .glow-primary {
+    box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35), 0 12px 40px -12px hsl(var(--primary) / 0.65);
+  }
+
+  .glow-iris {
+    box-shadow: 0 10px 40px -12px hsl(var(--aurora-iris) / 0.7);
+  }
+
+  .animate-delay-1 { animation-delay: 80ms; }
+  .animate-delay-2 { animation-delay: 160ms; }
+  .animate-delay-3 { animation-delay: 240ms; }
+  .animate-delay-4 { animation-delay: 320ms; }
+  .animate-delay-5 { animation-delay: 400ms; }
+  .animate-delay-6 { animation-delay: 480ms; }
+
+  /* Opacity-only pulse: compositor-friendly, unlike transform/scale drift. */
+  .animate-aurora-breathe { animation: aurora-breathe 14s ease-in-out infinite; }
+}
+
+@keyframes aurora-pan {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes aurora-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(6%, -4%, 0) scale(1.12); }
+  66% { transform: translate3d(-5%, 5%, 0) scale(0.94); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes aurora-breathe {
+  0%, 100% { opacity: 0.36; }
+  50% { opacity: 0.6; }
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px); }
+}
+
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.9); opacity: 0.7; }
+  70% { transform: scale(1.6); opacity: 0; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scan {
+  0% { transform: translateY(-120%); }
+  100% { transform: translateY(320%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

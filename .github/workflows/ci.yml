@@ -1,0 +1,23 @@
+name: Frontend CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install -g npm@11
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      # Informational: report advisories without blocking; dev/test tooling is tracked separately.
+      - run: npm audit --audit-level=moderate
+        continue-on-error: true

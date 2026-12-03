@@ -64,7 +64,7 @@ frontend/
 ├─ src/
 │  ├─ components/
 │  │  ├─ auth/         # ProtectedRoute (session + permission gate)
-│  │  ├─ common/       # DataTable, ConfirmDialog, FormField, ErrorBoundary, ModulePlaceholder
+│  │  ├─ common/       # DataTable, ConfirmDialog, FormField, ErrorBoundary
 │  │  ├─ dashboard/    # StatCard, Panel, DashboardCharts, RecentActivity
 │  │  ├─ fx/           # CountUp, Sparkline, SpotlightCard, LottieOrb
 │  │  ├─ layout/       # AppShell, Sidebar, Header, ThemeToggle, AuroraBackground

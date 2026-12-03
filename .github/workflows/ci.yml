@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Scan for committed secrets
+        run: node scripts/secret-scan.mjs
       - uses: actions/setup-node@v5
         with:
           node-version: 20
@@ -18,6 +20,5 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      # Informational: report advisories without blocking; dev/test tooling is tracked separately.
+      # Blocking: moderate+ advisories must be resolved or explicitly waived.
       - run: npm audit --audit-level=moderate
-        continue-on-error: true

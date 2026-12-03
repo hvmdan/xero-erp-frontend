@@ -58,6 +58,7 @@ The only frontend variable is `VITE_API_BASE_URL`: the API origin plus `/api/v1`
 | `npm test` | `vitest run` | Run the Vitest suite once. |
 | `npm run test:watch` | `vitest` | Run the Vitest suite in watch mode. |
 | `npm run preview` | `vite preview` | Serve the built `dist/` bundle locally. |
+| `npm run secret-scan` | `node scripts/secret-scan.mjs` | Scan git-tracked files for committed secrets. |
 
 ## Project structure
 
@@ -109,9 +110,18 @@ docker compose --profile web up
 
 The SPA is served on `http://localhost:8080`. It calls the API at `VITE_API_BASE_URL`, which is baked into the image at build time (default `http://localhost:3001/api/v1`). Add `http://localhost:8080` to the backend's `FRONTEND_URL` so CORS allows the browser origin.
 
+## Documentation
+
+- [Deployment](docs/DEPLOYMENT.md) — build and host the SPA.
+- [Documentation index](docs/README.md)
+- [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)
+- [Security policy](SECURITY.md)
+
 ## Security and contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Report vulnerabilities privately, not in public issues.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Report vulnerabilities privately, not in public issues. CI runs a committed-secret scan (`npm run secret-scan`), `npm audit`, and a CodeQL + Trivy security workflow; Dependabot keeps dependencies current.
 
 ## License
 

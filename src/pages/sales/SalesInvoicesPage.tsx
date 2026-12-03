@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Ban, Plus, Search, Trash2 } from 'lucide-react';
+import { Ban, FileDown, Paperclip, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   createSalesInvoice,
@@ -15,8 +15,11 @@ import {
 } from '@/lib/api/sales';
 import { listCustomers } from '@/lib/api/partners';
 import { listProducts } from '@/lib/api/catalog';
+import { documentsApi } from '@/lib/api/documents';
 import { toMessage } from '@/lib/api/client';
+import { useInitialSearch } from '@/lib/hooks/useInitialSearch';
 import { DataTable, type Column } from '@/components/common/DataTable';
+import { AttachmentsCard } from '@/components/common/AttachmentsCard';
 import { Panel } from '@/components/dashboard/Panel';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { FormField, SelectField } from '@/components/common/FormField';
@@ -97,10 +100,12 @@ export function SalesInvoicesPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [limit] = useState(20);
-  const [search, setSearch] = useState('');
+  const initialSearch = useInitialSearch();
+  const [search, setSearch] = useState(initialSearch);
   const [status, setStatus] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [voidTarget, setVoidTarget] = useState<SalesInvoice | null>(null);
+  const [attachTarget, setAttachTarget] = useState<SalesInvoice | null>(null);
 
   const form = useForm<FormValues>({ resolver: zodResolver(formSchema), defaultValues });
   const { fields, append, remove } = useFieldArray({ control: form.control, name: 'lines' });
@@ -194,15 +199,34 @@ export function SalesInvoicesPage() {
     {
       key: 'actions',
       header: '',
-      className: 'w-16 text-right',
-      render: (row) =>
-        row.status !== 'VOID' && row.status !== 'CANCELLED' ? (
-          <div className="flex items-center justify-end">
-            <Button variant="ghost" size="icon" onClick={() => setVoidTarget(row)} aria-label="Void invoice">
+      className: 'w-28 text-right',
+      render: (row) => (
+        <div className="flex items-center justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={() => void documentsApi.salesInvoicePdf(row.id, row.number).catch((error) => toast.error(toMessage(error)))}
+            aria-label="Download PDF"
+          >
+            <FileDown className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={() => setAttachTarget(row)}
+            aria-label="Manage attachments"
+          >
+            <Paperclip className="h-4 w-4" />
+          </Button>
+          {row.status !== 'VOID' && row.status !== 'CANCELLED' ? (
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setVoidTarget(row)} aria-label="Void invoice">
               <Ban className="h-4 w-4 text-destructive" />
             </Button>
-          </div>
-        ) : null,
+          ) : null}
+        </div>
+      ),
     },
   ];
 
@@ -380,6 +404,20 @@ export function SalesInvoicesPage() {
         busy={voidMutation.isPending}
         onConfirm={() => voidTarget && voidMutation.mutate(voidTarget.id)}
       />
+
+      <Dialog
+        open={Boolean(attachTarget)}
+        onOpenChange={(open) => {
+          if (!open) setAttachTarget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Attachments — {attachTarget?.number}</DialogTitle>
+          </DialogHeader>
+          {attachTarget && <AttachmentsCard entityType="salesInvoice" entityId={attachTarget.id} />}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

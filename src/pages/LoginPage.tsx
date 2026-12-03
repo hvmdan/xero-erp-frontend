@@ -7,6 +7,7 @@ import { ArrowRight, Building2, Eye, EyeOff, ShieldCheck, Sparkles } from 'lucid
 import { toast } from 'sonner';
 import { useAuth } from '@/providers/AuthProvider';
 import { toMessage } from '@/lib/api/client';
+import { isTwoFactorChallenge } from '@/lib/api/types';
 import { AuroraBackground } from '@/components/layout/AuroraBackground';
 import { LogoMark } from '@/components/layout/LogoMark';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
@@ -21,7 +22,12 @@ const loginSchema = z.object({
   tenantSlug: z.string().trim().optional(),
 });
 
+const twoFactorSchema = z.object({
+  code: z.string().trim().min(6, 'Enter the 6-digit code.'),
+});
+
 type LoginForm = z.infer<typeof loginSchema>;
+type TwoFactorForm = z.infer<typeof twoFactorSchema>;
 
 const HIGHLIGHTS = [
   { icon: Building2, label: 'Multi-tenant data isolation' },
@@ -30,10 +36,11 @@ const HIGHLIGHTS = [
 ];
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, completeTwoFactor } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
 
   const {
     register,
@@ -44,6 +51,22 @@ export function LoginPage() {
     defaultValues: { email: '', password: '', tenantSlug: '' },
   });
 
+  const {
+    register: register2fa,
+    handleSubmit: handleSubmit2fa,
+    formState: { errors: errors2fa, isSubmitting: isSubmitting2fa },
+  } = useForm<TwoFactorForm>({ resolver: zodResolver(twoFactorSchema), defaultValues: { code: '' } });
+
+  const finishLogin = (emailVerified: boolean) => {
+    if (!emailVerified) {
+      toast.info('Verify your email to unlock all modules.');
+      navigate('/verify-email', { replace: true });
+      return;
+    }
+    const target = (location.state as { from?: string } | null)?.from ?? '/dashboard';
+    navigate(target, { replace: true });
+  };
+
   const onSubmit = async (values: LoginForm) => {
     try {
       const result = await login({
@@ -51,13 +74,21 @@ export function LoginPage() {
         password: values.password,
         tenantSlug: values.tenantSlug || undefined,
       });
-      if (!result.emailVerified) {
-        toast.info('Verify your email to unlock all modules.');
-        navigate('/verify-email', { replace: true });
+      if (isTwoFactorChallenge(result)) {
+        setChallengeToken(result.challengeToken);
         return;
       }
-      const target = (location.state as { from?: string } | null)?.from ?? '/dashboard';
-      navigate(target, { replace: true });
+      finishLogin(result.emailVerified);
+    } catch (error) {
+      toast.error(toMessage(error));
+    }
+  };
+
+  const onVerify = async (values: TwoFactorForm) => {
+    if (!challengeToken) return;
+    try {
+      const result = await completeTwoFactor(challengeToken, values.code);
+      finishLogin(result.emailVerified);
     } catch (error) {
       toast.error(toMessage(error));
     }
@@ -116,67 +147,107 @@ export function LoginPage() {
               <div className="mb-6 lg:hidden">
                 <LogoMark size="md" />
               </div>
-              <h1 className="font-display text-2xl font-semibold tracking-tight">Welcome back</h1>
+              <h1 className="font-display text-2xl font-semibold tracking-tight">
+                {challengeToken ? 'Two-factor verification' : 'Welcome back'}
+              </h1>
               <p className="mt-1.5 text-sm text-muted-foreground">
-                Sign in to continue to your workspace.
+                {challengeToken
+                  ? 'Enter the 6-digit code from your authenticator app.'
+                  : 'Sign in to continue to your workspace.'}
               </p>
             </div>
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email">Work email</Label>
-                <Input id="email" type="email" autoComplete="username" placeholder="you@company.com" {...register('email')} />
-                {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Password</Label>
-                </div>
-                <div className="relative">
+            {challengeToken ? (
+              <form onSubmit={handleSubmit2fa(onVerify)} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="code">Authentication code</Label>
                   <Input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    placeholder="••••••••"
-                    className="pr-10"
-                    {...register('password')}
+                    id="code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    placeholder="123456"
+                    autoFocus
+                    {...register2fa('code')}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((value) => !value)}
-                    className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {errors2fa.code && <p className="text-xs text-destructive">{errors2fa.code.message}</p>}
+                  <p className="text-xs text-muted-foreground">
+                    Lost your device? Enter one of your recovery codes instead.
+                  </p>
+                </div>
+
+                <Button type="submit" variant="aurora" className="w-full" disabled={isSubmitting2fa}>
+                  {isSubmitting2fa ? <Spinner /> : null}
+                  {isSubmitting2fa ? 'Verifying…' : 'Verify'}
+                  {!isSubmitting2fa && <ShieldCheck className="h-4 w-4" />}
+                </Button>
+
+                <button
+                  type="button"
+                  className="w-full text-center text-xs text-muted-foreground hover:text-foreground hover:underline"
+                  onClick={() => setChallengeToken(null)}
+                >
+                  Back to sign in
+                </button>
+              </form>
+            ) : (
+              <>
+                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Work email</Label>
+                    <Input id="email" type="email" autoComplete="username" placeholder="you@company.com" {...register('email')} />
+                    {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="password">Password</Label>
+                    </div>
+                    <div className="relative">
+                      <Input
+                        id="password"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete="current-password"
+                        placeholder="••••••••"
+                        className="pr-10"
+                        {...register('password')}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((value) => !value)}
+                        className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                    {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="tenantSlug">
+                      Tenant slug <span className="font-normal text-muted-foreground">(if shared email)</span>
+                    </Label>
+                    <Input id="tenantSlug" placeholder="acme" {...register('tenantSlug')} />
+                    {errors.tenantSlug && <p className="text-xs text-destructive">{errors.tenantSlug.message}</p>}
+                  </div>
+
+                  <Button type="submit" variant="aurora" className="w-full" disabled={isSubmitting}>
+                    {isSubmitting ? <Spinner /> : null}
+                    {isSubmitting ? 'Signing in…' : 'Sign in'}
+                    {!isSubmitting && <ArrowRight className="h-4 w-4" />}
+                  </Button>
+                </form>
+
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <button type="button" className="hover:text-foreground hover:underline" onClick={() => navigate('/forgot-password')}>
+                    Forgot password?
+                  </button>
+                  <button type="button" className="hover:text-foreground hover:underline" onClick={() => navigate('/register')}>
+                    Create a workspace
                   </button>
                 </div>
-                {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="tenantSlug">
-                  Tenant slug <span className="font-normal text-muted-foreground">(if shared email)</span>
-                </Label>
-                <Input id="tenantSlug" placeholder="acme" {...register('tenantSlug')} />
-                {errors.tenantSlug && <p className="text-xs text-destructive">{errors.tenantSlug.message}</p>}
-              </div>
-
-              <Button type="submit" variant="aurora" className="w-full" disabled={isSubmitting}>
-                {isSubmitting ? <Spinner /> : null}
-                {isSubmitting ? 'Signing in…' : 'Sign in'}
-                {!isSubmitting && <ArrowRight className="h-4 w-4" />}
-              </Button>
-            </form>
-
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-              <button type="button" className="hover:text-foreground hover:underline" onClick={() => navigate('/forgot-password')}>
-                Forgot password?
-              </button>
-              <button type="button" className="hover:text-foreground hover:underline" onClick={() => navigate('/register')}>
-                Create a workspace
-              </button>
-            </div>
+              </>
+            )}
           </div>
         </main>
       </div>

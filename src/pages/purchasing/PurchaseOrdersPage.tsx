@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Ban, Check, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Ban, Check, FileDown, Paperclip, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   cancelPurchaseOrder,
@@ -20,8 +20,11 @@ import {
 } from '@/lib/api/purchasing';
 import { listSuppliers } from '@/lib/api/partners';
 import { listProducts } from '@/lib/api/catalog';
+import { documentsApi } from '@/lib/api/documents';
 import { toMessage } from '@/lib/api/client';
+import { useInitialSearch } from '@/lib/hooks/useInitialSearch';
 import { DataTable, type Column } from '@/components/common/DataTable';
+import { AttachmentsCard } from '@/components/common/AttachmentsCard';
 import { Panel } from '@/components/dashboard/Panel';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { FormField, SelectField } from '@/components/common/FormField';
@@ -102,12 +105,14 @@ export function PurchaseOrdersPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [limit] = useState(20);
-  const [search, setSearch] = useState('');
+  const initialSearch = useInitialSearch();
+  const [search, setSearch] = useState(initialSearch);
   const [status, setStatus] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<PurchaseOrder | null>(null);
   const [cancelTarget, setCancelTarget] = useState<PurchaseOrder | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PurchaseOrder | null>(null);
+  const [attachTarget, setAttachTarget] = useState<PurchaseOrder | null>(null);
 
   const form = useForm<FormValues>({ resolver: zodResolver(formSchema), defaultValues });
   const lines = useFieldArray({ control: form.control, name: 'lines' });
@@ -252,6 +257,17 @@ export function PurchaseOrdersPage() {
       className: 'w-40 text-right',
       render: (row) => (
         <div className="flex items-center justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => void documentsApi.purchaseOrderPdf(row.id, row.number).catch((error) => toast.error(toMessage(error)))}
+            aria-label="Download PDF"
+          >
+            <FileDown className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="icon" onClick={() => setAttachTarget(row)} aria-label="Manage attachments">
+            <Paperclip className="h-4 w-4" />
+          </Button>
           {row.status === 'DRAFT' && (
             <>
               <Button variant="ghost" size="icon" onClick={() => void openEdit(row)} aria-label="Edit order">
@@ -494,6 +510,20 @@ export function PurchaseOrdersPage() {
         busy={deleteMutation.isPending}
         onConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
       />
+
+      <Dialog
+        open={Boolean(attachTarget)}
+        onOpenChange={(open) => {
+          if (!open) setAttachTarget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Attachments — {attachTarget?.number}</DialogTitle>
+          </DialogHeader>
+          {attachTarget && <AttachmentsCard entityType="purchaseOrder" entityId={attachTarget.id} />}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

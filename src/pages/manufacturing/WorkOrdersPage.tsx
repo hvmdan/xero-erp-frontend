@@ -15,6 +15,7 @@ import {
 import { listProducts } from '@/lib/api/catalog';
 import { listWarehouses } from '@/lib/api/inventory';
 import { toMessage } from '@/lib/api/client';
+import { useInitialSearch } from '@/lib/hooks/useInitialSearch';
 import { DataTable, type Column } from '@/components/common/DataTable';
 import { Panel } from '@/components/dashboard/Panel';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
@@ -76,7 +77,8 @@ export function WorkOrdersPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [limit] = useState(20);
-  const [search, setSearch] = useState('');
+  const initialSearch = useInitialSearch();
+  const [search, setSearch] = useState(initialSearch);
   const [status, setStatus] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [completeTarget, setCompleteTarget] = useState<WorkOrder | null>(null);

@@ -9,14 +9,15 @@ import {
 } from 'react';
 import { authApi, type LoginPayload, type RegisterPayload } from '@/lib/api/auth';
 import { clearTokens, getAccessToken, onUnauthorized, setTokens } from '@/lib/api/client';
-import type { AuthResult, AuthUser } from '@/lib/api/types';
+import { isTwoFactorChallenge, type AuthResult, type AuthUser, type LoginResult } from '@/lib/api/types';
 
 type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
 
 interface AuthContextValue {
   status: AuthStatus;
   user: AuthUser | null;
-  login: (payload: LoginPayload) => Promise<AuthResult>;
+  login: (payload: LoginPayload) => Promise<LoginResult>;
+  completeTwoFactor: (challengeToken: string, code: string) => Promise<AuthResult>;
   register: (payload: RegisterPayload) => Promise<AuthResult>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -78,6 +79,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (payload: LoginPayload) => {
       const response = await authApi.login(payload);
+      const result = response.data;
+      if (isTwoFactorChallenge(result)) return result;
+      await establishSession(result.accessToken, result.refreshToken);
+      return result;
+    },
+    [establishSession],
+  );
+
+  const completeTwoFactor = useCallback(
+    async (challengeToken: string, code: string) => {
+      const response = await authApi.verifyTwoFactor(challengeToken, code);
       await establishSession(response.data.accessToken, response.data.refreshToken);
       return response.data;
     },
@@ -128,13 +140,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status,
       user,
       login,
+      completeTwoFactor,
       register,
       logout,
       refreshUser,
       hasPermission,
       hasRole,
     }),
-    [status, user, login, register, logout, refreshUser, hasPermission, hasRole],
+    [status, user, login, completeTwoFactor, register, logout, refreshUser, hasPermission, hasRole],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

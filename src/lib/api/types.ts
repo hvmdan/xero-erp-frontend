@@ -58,6 +58,28 @@ export interface AuthResult {
   emailVerified: boolean;
 }
 
+export interface TwoFactorChallenge {
+  twoFactorRequired: true;
+  challengeToken: string;
+}
+
+export type LoginResult = AuthResult | TwoFactorChallenge;
+
+export function isTwoFactorChallenge(value: LoginResult): value is TwoFactorChallenge {
+  return (value as TwoFactorChallenge).twoFactorRequired === true;
+}
+
+export interface TwoFactorStatus {
+  enabled: boolean;
+  recoveryCodesRemaining: number;
+}
+
+export interface TwoFactorSetup {
+  secret: string;
+  otpauthUrl: string;
+  qrDataUrl: string;
+}
+
 export interface ListQuery {
   page?: number;
   limit?: number;

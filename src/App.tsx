@@ -42,10 +42,16 @@ const AttendancePage = page(() => import('@/pages/hr/AttendancePage'), 'Attendan
 const LeavePage = page(() => import('@/pages/hr/LeavePage'), 'LeavePage');
 const PayrollPage = page(() => import('@/pages/hr/PayrollPage'), 'PayrollPage');
 const ReportsPage = page(() => import('@/pages/reports/ReportsPage'), 'ReportsPage');
+const AiCopilotPage = page(() => import('@/pages/ai/AiCopilotPage'), 'AiCopilotPage');
 const DepartmentsPage = page(() => import('@/pages/admin/DepartmentsPage'), 'DepartmentsPage');
 const RolesPage = page(() => import('@/pages/admin/RolesPage'), 'RolesPage');
 const UsersPage = page(() => import('@/pages/admin/UsersPage'), 'UsersPage');
 const AuditLogsPage = page(() => import('@/pages/admin/AuditLogsPage'), 'AuditLogsPage');
+const ApiKeysPage = page(() => import('@/pages/admin/ApiKeysPage'), 'ApiKeysPage');
+const WebhooksPage = page(() => import('@/pages/admin/WebhooksPage'), 'WebhooksPage');
+const DataTransferPage = page(() => import('@/pages/admin/DataTransferPage'), 'DataTransferPage');
+const CompaniesPage = page(() => import('@/pages/admin/CompaniesPage'), 'CompaniesPage');
+const CurrenciesPage = page(() => import('@/pages/admin/CurrenciesPage'), 'CurrenciesPage');
 const ProfilePage = page(() => import('@/pages/ProfilePage'), 'ProfilePage');
 
 function renderModule(path: string) {
@@ -102,6 +108,8 @@ function renderModule(path: string) {
       return <PayrollPage />;
     case '/reports':
       return <ReportsPage />;
+    case '/ai':
+      return <AiCopilotPage />;
     case '/departments':
       return <DepartmentsPage />;
     case '/roles':
@@ -110,6 +118,16 @@ function renderModule(path: string) {
       return <UsersPage />;
     case '/audit-logs':
       return <AuditLogsPage />;
+    case '/api-keys':
+      return <ApiKeysPage />;
+    case '/webhooks':
+      return <WebhooksPage />;
+    case '/data-transfer':
+      return <DataTransferPage />;
+    case '/companies':
+      return <CompaniesPage />;
+    case '/currencies':
+      return <CurrenciesPage />;
     case '/profile':
       return <ProfilePage />;
     default:

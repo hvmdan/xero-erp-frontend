@@ -151,3 +151,99 @@ export const departmentsApi = {
 export const auditLogsApi = {
   list: (query?: AuditLogQuery) => apiGet<AuditLog[]>('/audit-logs', query),
 };
+
+export interface Company {
+  id: string;
+  name: string;
+  legalName: string | null;
+  taxId: string | null;
+  email: string | null;
+  phone: string | null;
+  website: string | null;
+  currency: string;
+  isDefault: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CompanyQuery extends ListQuery {
+  isActive?: string;
+}
+
+export interface CompanyInput {
+  name: string;
+  legalName?: string;
+  taxId?: string;
+  email?: string;
+  phone?: string;
+  website?: string;
+  currency?: string;
+  isDefault?: boolean;
+  isActive?: boolean;
+}
+
+export const companiesApi = {
+  list: (query?: CompanyQuery) => apiGet<Company[]>('/companies', query),
+  get: (id: string) => apiGet<Company>(`/companies/${id}`),
+  create: (input: CompanyInput) => apiPost<Company>('/companies', input),
+  update: (id: string, input: Partial<CompanyInput>) => apiPatch<Company>(`/companies/${id}`, input),
+  setDefault: (id: string) => apiPost<Company>(`/companies/${id}/default`),
+  remove: (id: string) => apiDelete<{ deleted: boolean; id: string }>(`/companies/${id}`),
+};
+
+export interface Currency {
+  id: string;
+  code: string;
+  name: string;
+  symbol: string | null;
+  isBase: boolean;
+  isActive: boolean;
+}
+
+export interface CurrencyInput {
+  code: string;
+  name: string;
+  symbol?: string;
+  isBase?: boolean;
+  isActive?: boolean;
+}
+
+export interface ConversionResult {
+  from: string;
+  to: string;
+  amount: number;
+  rate: number;
+  converted: number;
+}
+
+export const currenciesApi = {
+  list: (query?: ListQuery) => apiGet<Currency[]>('/currencies', query),
+  create: (input: CurrencyInput) => apiPost<Currency>('/currencies', input),
+  update: (id: string, input: Partial<CurrencyInput>) => apiPatch<Currency>(`/currencies/${id}`, input),
+  remove: (id: string) => apiDelete<{ deleted: boolean; id: string }>(`/currencies/${id}`),
+  convert: (query: { from: string; to: string; amount: number }) =>
+    apiGet<ConversionResult>('/currencies/convert', query),
+};
+
+export interface ExchangeRate {
+  id: string;
+  fromCurrency: string;
+  toCurrency: string;
+  rate: string;
+  effectiveAt: string;
+  createdAt: string;
+}
+
+export interface ExchangeRateInput {
+  fromCurrency: string;
+  toCurrency: string;
+  rate: number;
+  effectiveAt?: string;
+}
+
+export const exchangeRatesApi = {
+  list: (query?: ListQuery) => apiGet<ExchangeRate[]>('/currencies/exchange-rates', query),
+  create: (input: ExchangeRateInput) => apiPost<ExchangeRate>('/currencies/exchange-rates', input),
+  remove: (id: string) => apiDelete<{ deleted: boolean; id: string }>(`/currencies/exchange-rates/${id}`),
+};

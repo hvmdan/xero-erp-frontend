@@ -9,8 +9,10 @@ The React and Vite single-page app for Xero ERP. It talks to the NestJS backend 
 
 ## What this app does
 
-- Signs in to the NestJS API. Access and refresh tokens are held in memory only — they are never written to `localStorage`/`sessionStorage`, so reloading the page requires signing in again.
+- Signs in to the NestJS API, including two-factor challenge handling, email verification and password reset. Access and refresh tokens are held in memory only — they are never written to `localStorage`/`sessionStorage`, so reloading the page requires signing in again.
 - Covers dashboards, partners (customers, suppliers), catalog (products, categories, units of measure), inventory (warehouses, stock), sales (orders, deliveries, invoices, customer payments), purchasing (purchase orders, goods receipts, bills, supplier payments), finance (chart of accounts, journals, expenses), manufacturing (BOMs, work orders), HR (employees, attendance, leave, payroll), reports, and administration (departments, roles & permissions, users, audit logs).
+- Adds an enterprise layer: live in-app notifications over SSE (bell in the header), attachments and generated PDF documents on records, global command-palette search, an AI copilot with forecasting, developer-platform screens for API keys and webhooks, CSV import/export, plus multi-company and multi-currency administration.
+- Supports English and Spanish through an in-app language switcher, with locale preference persisted locally.
 - Gates navigation items and routes by backend permissions (for example `customers:read`), with `ADMIN`/`SUPER_ADMIN` roles bypassing per-module checks.
 - Caches server state with TanStack Query and validates forms with React Hook Form and Zod.
 - Delegates auth, refresh and permission handling to providers wired once at the app root.
@@ -64,16 +66,18 @@ frontend/
 ├─ src/
 │  ├─ components/
 │  │  ├─ auth/         # ProtectedRoute (session + permission gate)
-│  │  ├─ common/       # DataTable, ConfirmDialog, FormField, ErrorBoundary
+│  │  ├─ common/       # DataTable, ConfirmDialog, FormField, AttachmentsCard, ErrorBoundary
 │  │  ├─ dashboard/    # StatCard, Panel, DashboardCharts, RecentActivity
 │  │  ├─ fx/           # CountUp, Sparkline, SpotlightCard, LottieOrb
-│  │  ├─ layout/       # AppShell, Sidebar, Header, ThemeToggle, AuroraBackground
+│  │  ├─ layout/       # AppShell, Sidebar, Header, NotificationBell, LanguageSwitcher, ThemeToggle
 │  │  └─ ui/           # shadcn-style Radix primitives (button, dialog, table, …)
 │  ├─ config/          # navigation.ts — grouped nav with per-item permissions
 │  ├─ lib/
-│  │  ├─ api/          # fetch client + typed modules (auth, partners, catalog, sales, …)
+│  │  ├─ api/          # fetch client + typed modules (auth, partners, sales, ai, webhooks, …)
+│  │  ├─ hooks/        # shared hooks (notifications, search, …)
+│  │  ├─ i18n/         # en/es locale dictionaries and provider
 │  │  └─ utils.ts
-│  ├─ pages/           # route pages, grouped by module (partners, catalog, sales, …)
+│  ├─ pages/           # route pages, grouped by module (partners, catalog, sales, admin, ai, …)
 │  ├─ providers/       # AuthProvider, QueryProvider, ThemeProvider
 │  ├─ App.tsx          # routes, lazy-loaded modules, permission-gated
 │  └─ main.tsx         # provider composition (theme → query → auth)

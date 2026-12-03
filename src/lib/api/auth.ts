@@ -1,5 +1,12 @@
 import { apiGet, apiPatch, apiPost, apiRequest, getRefreshToken } from './client';
-import type { ApiResult, AuthResult, AuthUser } from './types';
+import type {
+  ApiResult,
+  AuthResult,
+  AuthUser,
+  LoginResult,
+  TwoFactorSetup,
+  TwoFactorStatus,
+} from './types';
 
 export interface LoginPayload {
   email: string;
@@ -21,7 +28,24 @@ export interface RegisterPayload {
 
 export const authApi = {
   login: (payload: LoginPayload) =>
-    apiRequest<AuthResult>('/auth/login', { method: 'POST', json: payload, skipAuth: true }),
+    apiRequest<LoginResult>('/auth/login', { method: 'POST', json: payload, skipAuth: true }),
+
+  verifyTwoFactor: (challengeToken: string, code: string) =>
+    apiRequest<AuthResult>('/auth/2fa/verify', {
+      method: 'POST',
+      json: { challengeToken, code },
+      skipAuth: true,
+    }),
+
+  twoFactorStatus: () => apiGet<TwoFactorStatus>('/auth/2fa/status'),
+
+  setupTwoFactor: () => apiPost<TwoFactorSetup>('/auth/2fa/setup'),
+
+  enableTwoFactor: (code: string) =>
+    apiPost<{ enabled: boolean; recoveryCodes: string[] }>('/auth/2fa/enable', { code }),
+
+  disableTwoFactor: (code: string) =>
+    apiPost<{ enabled: boolean }>('/auth/2fa/disable', { code }),
 
   register: (payload: RegisterPayload) =>
     apiRequest<AuthResult>('/auth/register', { method: 'POST', json: payload, skipAuth: true }),

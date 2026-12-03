@@ -37,6 +37,11 @@ export function getRefreshToken(): string | null {
   return refreshToken;
 }
 
+/** Base URL of the API, used to build streaming (SSE) endpoints. */
+export function getApiBaseUrl(): string {
+  return BASE_URL;
+}
+
 export function onUnauthorized(handler: () => void): () => void {
   unauthorizedHandler = handler;
   return () => {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ChevronDown, LogOut, Sparkles } from 'lucide-react';
 import { navigation } from '@/config/navigation';
 import { useAuth } from '@/providers/AuthProvider';
@@ -10,6 +11,7 @@ import { LogoMark } from './LogoMark';
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { user, hasPermission, logout } = useAuth();
+  const { t } = useTranslation();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState<string[]>([]);
 
@@ -48,15 +50,15 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
       <nav className="scrollbar-thin relative flex-1 space-y-5 overflow-y-auto px-3 py-5">
         {groups.map((group) => {
-          const isCollapsed = collapsed.includes(group.label);
+          const isCollapsed = collapsed.includes(group.labelKey);
           return (
-            <div key={group.label}>
+            <div key={group.labelKey}>
               <button
                 type="button"
-                onClick={() => toggleGroup(group.label)}
+                onClick={() => toggleGroup(group.labelKey)}
                 className="mb-1.5 flex w-full items-center justify-between px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-muted transition-colors hover:text-sidebar-foreground"
               >
-                <span>{group.label}</span>
+                <span>{t(group.labelKey)}</span>
                 <ChevronDown
                   className={cn('h-3.5 w-3.5 transition-transform duration-200', isCollapsed && '-rotate-90')}
                 />
@@ -66,6 +68,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   {group.items.map((item) => {
                     const active = location.pathname === item.path;
                     const Icon = item.icon;
+                    const label = t(item.labelKey);
                     return (
                       <li key={item.path}>
                         <Tooltip>
@@ -92,10 +95,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                                   active && 'text-sidebar-accent',
                                 )}
                               />
-                              <span className="relative truncate">{item.label}</span>
+                              <span className="relative truncate">{label}</span>
                             </NavLink>
                           </TooltipTrigger>
-                          <TooltipContent side="right">{item.label}</TooltipContent>
+                          <TooltipContent side="right">{label}</TooltipContent>
                         </Tooltip>
                       </li>
                     );
